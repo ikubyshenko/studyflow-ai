@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+
+# IDE
+.idea/
+.vscode/
+
+# Node
+node_modules/
+.next/
+out/
+dist/
+
+# Environment
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db

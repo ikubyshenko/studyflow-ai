@@ -1,0 +1,22 @@
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: studyflow_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: studyflow_db
+      POSTGRES_USER: studyflow_user
+      POSTGRES_PASSWORD: studyflow_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - studyflow_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyflow_user -d studyflow_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  studyflow_postgres_data:

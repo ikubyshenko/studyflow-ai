@@ -32,3 +32,15 @@ models - SQLAlchemy-модели базы данных.
 schemas - Pydantic-схемы запросов и ответов.
 services - бизнес-логика приложения.
 main.py - точка входа FastAPI.
+
+uvicorn app.main:app --reload
+
+Docker:
+Запустить базу
+```docker compose up -d db```
+Проверить состояние
+```docker compose ps```
+логи
+```docker compose logs db```
+Проверить подключение
+```docker exec -it studyflow_db psql -U studyflow_user -d studyflow_db```

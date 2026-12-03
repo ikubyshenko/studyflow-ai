@@ -25,3 +25,10 @@ AI-powered study management platform.
 
 - backend/ — Backend application
 - frontend/ — Frontend application
+
+core - настройки, безопасность, конфигурация.
+api - REST endpoints.
+models - SQLAlchemy-модели базы данных.
+schemas - Pydantic-схемы запросов и ответов.
+services - бизнес-логика приложения.
+main.py - точка входа FastAPI.

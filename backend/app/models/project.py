@@ -46,4 +46,10 @@ class Project(Base):
         cascade="all, delete-orphan",
     )
 
+    documents = relationship(
+        "Document",
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
+
     owner = relationship("User", back_populates="projects")

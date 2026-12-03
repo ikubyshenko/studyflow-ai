@@ -2,7 +2,7 @@
 from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-
+from app.api.auth import router as auth_router
 from app.core.config import settings
 from app.core.database import get_db
 
@@ -12,6 +12,10 @@ app = FastAPI(
     version=settings.APP_VERSION,
 )
 
+app.include_router(
+    auth_router,
+    prefix="/api/v1",
+)
 
 @app.get("/")
 def root():

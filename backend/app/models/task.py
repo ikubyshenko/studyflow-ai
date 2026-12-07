@@ -23,6 +23,12 @@ class Task(Base):
         index=True,
     )
 
+    source_document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
     title: Mapped[str] = mapped_column(
         String(200),
         nullable=False,
@@ -62,4 +68,27 @@ class Task(Base):
         nullable=False,
     )
 
+    parent_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "tasks.id",
+            ondelete="CASCADE",
+            name="fk_tasks_parent_task_id_tasks",
+        ),
+        nullable=True,
+        index=True,
+    )
+
+    parent_task = relationship(
+        "Task",
+        remote_side="Task.id",
+        back_populates="subtasks",
+    )
+
+    subtasks = relationship(
+        "Task",
+        back_populates="parent_task",
+        cascade="all, delete-orphan",
+    )
+
     project = relationship("Project", back_populates="tasks")
+    source_document = relationship("Document")

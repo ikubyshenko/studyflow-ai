@@ -1,11 +1,13 @@
-
 from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.api.auth import router as auth_router
 from app.core.config import settings
 from app.core.database import get_db
-
+from app.api.projects import router as projects_router
+from app.api.tasks import router as tasks_router
+from app.api.documents import router as documents_router
+from app.api.ai import router as ai_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -15,6 +17,26 @@ app = FastAPI(
 app.include_router(
     auth_router,
     prefix="/api/v1",
+)
+
+app.include_router(
+    projects_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    tasks_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    documents_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    ai_router,
+    prefix="/api/v1"
 )
 
 @app.get("/")

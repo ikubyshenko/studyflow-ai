@@ -34,7 +34,7 @@ class Document(Base):
     )
 
     file_type: Mapped[str] = mapped_column(
-        String(20),
+        String(255),
         nullable=False,
     )
 
@@ -49,6 +49,12 @@ class Document(Base):
     )
 
     processing_status: Mapped[str] = mapped_column(
+        String(30),
+        default="pending",
+        nullable=False,
+    )
+
+    analysis_status: Mapped[str] = mapped_column(
         String(30),
         default="pending",
         nullable=False,

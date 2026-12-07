@@ -8,7 +8,7 @@ class TaskCreate(BaseModel):
     description: str | None = None
     priority: str = "medium"
     deadline: datetime | None = None
-
+    parent_task_id: int | None = None
 
 class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=200)
@@ -17,7 +17,20 @@ class TaskUpdate(BaseModel):
     priority: str | None = None
     deadline: datetime | None = None
     position: int | None = None
+    parent_task_id: int | None = None
 
+class TaskSubtaskResponse(BaseModel):
+    id: int
+    title: str
+    description: str | None
+    status: str
+    priority: str
+    deadline: datetime | None
+    position: int
+    created_at: datetime
+    parent_task_id: int
+
+    model_config = ConfigDict(from_attributes=True)
 
 class TaskResponse(BaseModel):
     id: int
@@ -29,5 +42,7 @@ class TaskResponse(BaseModel):
     deadline: datetime | None
     position: int
     created_at: datetime
+    parent_task_id: int | None
+    subtasks: list[TaskSubtaskResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)

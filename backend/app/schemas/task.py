@@ -3,12 +3,18 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class TaskSubtaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    deadline: datetime | None = None
+
+
 class TaskCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     description: str | None = None
     priority: str = "medium"
     deadline: datetime | None = None
     parent_task_id: int | None = None
+    subtasks: list[TaskSubtaskCreate] = Field(default_factory=list)
 
 class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=200)

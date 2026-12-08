@@ -30,16 +30,29 @@ def create_task(
         if not parent_task:
             raise ValueError("Parent task not found in this project")
 
-    task = Task(
-        project_id=project.id,
-        **task_data.model_dump(),
-    )
+    try:
+        task_values = task_data.model_dump(exclude={"subtasks"})
+        task = Task(project_id=project.id, **task_values)
+        db.add(task)
+        db.flush()
 
-    db.add(task)
-    db.commit()
-    db.refresh(task)
+        for position, subtask_data in enumerate(task_data.subtasks):
+            db.add(Task(
+                project_id=project.id,
+                parent_task_id=task.id,
+                title=subtask_data.title,
+                priority="medium",
+                status="todo",
+                position=position,
+                deadline=subtask_data.deadline,
+            ))
 
-    return task
+        db.commit()
+        db.refresh(task)
+        return task
+    except Exception:
+        db.rollback()
+        raise
 
 
 def get_project_tasks(
@@ -112,6 +125,22 @@ def update_task(
 
     for field, value in update_data.items():
         setattr(task, field, value)
+
+    if task.parent_task_id is not None and "status" in update_data:
+        parent_task = db.query(Task).filter(
+            Task.id == task.parent_task_id,
+            Task.project_id == project_id,
+        ).first()
+        if parent_task:
+            subtasks = db.query(Task).filter(Task.parent_task_id == parent_task.id).all()
+            all_finished = bool(subtasks) and all(
+                subtask.status.lower() in {"done", "completed", "complete"}
+                for subtask in subtasks
+            )
+            if all_finished:
+                parent_task.status = "done"
+            elif parent_task.status.lower() in {"done", "completed", "complete"}:
+                parent_task.status = "todo"
 
     db.commit()
     db.refresh(task)

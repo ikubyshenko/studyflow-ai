@@ -10,6 +10,7 @@ class DocumentResponse(BaseModel):
     file_type: str
     file_size: int
     processing_status: str
+    analysis_status: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

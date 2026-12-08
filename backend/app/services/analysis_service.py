@@ -17,9 +17,6 @@ def create_tasks_from_analysis(
     created_tasks = []
 
     try:
-        if document.analysis_status == "confirmed":
-            raise ValueError("Document analysis has already been confirmed")
-
         project_id = document.project_id
 
         for position, task_data in enumerate(tasks_data):

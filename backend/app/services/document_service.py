@@ -130,3 +130,42 @@ def get_document_for_analysis(
     ).first()
 
     return document
+
+
+def get_document_for_user(
+    db: Session,
+    project_id: int,
+    document_id: int,
+    current_user: User,
+) -> Document | None:
+    return db.query(Document).join(
+        Project,
+        Document.project_id == Project.id,
+    ).filter(
+        Document.id == document_id,
+        Document.project_id == project_id,
+        Project.user_id == current_user.id,
+    ).first()
+
+
+def delete_document(
+    db: Session,
+    project_id: int,
+    document_id: int,
+    current_user: User,
+) -> bool:
+    document = get_document_for_user(db, project_id, document_id, current_user)
+    if not document:
+        return False
+
+    file_path = Path(document.file_path)
+    db.delete(document)
+    db.commit()
+
+    try:
+        file_path.unlink(missing_ok=True)
+    except OSError:
+        # The database record is already removed; a stale upload can be cleaned up later.
+        pass
+
+    return True

@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -8,6 +10,8 @@ from app.schemas.document import DocumentResponse
 from app.services.document_service import (
     upload_document,
     get_project_documents,
+    get_document_for_user,
+    delete_document,
 )
 
 
@@ -72,3 +76,51 @@ def get_documents(
         )
 
     return documents
+
+
+@router.get("/{document_id}/file")
+def open_document_file(
+    project_id: int,
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    document = get_document_for_user(db, project_id, document_id, current_user)
+    if not document:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+
+    file_path = Path(document.file_path)
+    if not file_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document file not found")
+
+    return FileResponse(
+        file_path,
+        media_type=document.file_type,
+        filename=document.filename,
+        content_disposition_type="inline",
+    )
+
+
+@router.get("/{document_id}/text")
+def get_document_text(
+    project_id: int,
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    document = get_document_for_user(db, project_id, document_id, current_user)
+    if not document:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+    return {"filename": document.filename, "text": document.extracted_text or ""}
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_existing_document(
+    project_id: int,
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    deleted = delete_document(db, project_id, document_id, current_user)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")

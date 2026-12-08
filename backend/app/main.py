@@ -8,10 +8,22 @@ from app.api.projects import router as projects_router
 from app.api.tasks import router as tasks_router
 from app.api.documents import router as documents_router
 from app.api.ai import router as ai_router
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(

@@ -102,12 +102,6 @@ def confirm_document_analysis(
             detail="Document is not ready",
         )
 
-    if document.analysis_status == "confirmed":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Document analysis has already been confirmed",
-        )
-
     try:
         tasks = create_tasks_from_analysis(
             db=db,

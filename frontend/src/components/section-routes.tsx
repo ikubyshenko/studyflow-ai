@@ -98,6 +98,7 @@ export function ProjectsRoute({ initialProjectId = null }: { initialProjectId?: 
                 onAddTask={() => setCreateTaskOpen(true)}
                 allowBulkDelete
                 onTasksDeleted={workspace.reload}
+                onTaskUpdated={workspace.reload}
                 onTaskChecked={(task, checked) => {
                   void updateTask(task, checked, workspace.reload).catch((error: unknown) => {
                     setActionError(error instanceof Error ? error.message : "Не удалось обновить задачу.");
@@ -220,6 +221,7 @@ export function TasksRoute() {
               onAddTask={() => setCreateTaskOpen(true)}
               allowBulkDelete
               onTasksDeleted={workspace.reload}
+              onTaskUpdated={workspace.reload}
               onTaskChecked={(task, checked) => {
                 void updateTask(task, checked, workspace.reload).catch((error: unknown) => {
                   setActionError(error instanceof Error ? error.message : "Не удалось обновить задачу.");

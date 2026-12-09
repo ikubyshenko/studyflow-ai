@@ -16,6 +16,13 @@ class TaskCreate(BaseModel):
     parent_task_id: int | None = None
     subtasks: list[TaskSubtaskCreate] = Field(default_factory=list)
 
+
+class TaskSubtaskUpdate(BaseModel):
+    id: int | None = None
+    title: str = Field(min_length=1, max_length=200)
+    deadline: datetime | None = None
+
+
 class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = None
@@ -24,6 +31,7 @@ class TaskUpdate(BaseModel):
     deadline: datetime | None = None
     position: int | None = None
     parent_task_id: int | None = None
+    subtasks: list[TaskSubtaskUpdate] | None = None
 
 class TaskSubtaskResponse(BaseModel):
     id: int

@@ -160,6 +160,100 @@ export function ProjectDeleteDialog({
   );
 }
 
+type TaskSubtaskDraft = {
+  id?: number;
+  title: string;
+  deadline: string;
+};
+
+export function TaskEditDialog({
+  task,
+  open,
+  onOpenChange,
+  onUpdated,
+}: {
+  task: Task | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpdated: () => void | Promise<void>;
+}) {
+  const [title, setTitle] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [subtasks, setSubtasks] = useState<TaskSubtaskDraft[]>([]);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open && task) {
+      setTitle(task.title);
+      setDeadline(toLocalDateTimeInput(task.deadline));
+      setSubtasks(task.subtasks.map((subtask) => ({
+        id: subtask.id,
+        title: subtask.title,
+        deadline: toLocalDateTimeInput(subtask.deadline ?? null),
+      })));
+      setError("");
+    }
+  }, [open, task]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = window.localStorage.getItem(TOKEN_KEY);
+    if (!token || !task) return;
+    setSaving(true);
+    setError("");
+    try {
+      await apiRequest<Task>(`/projects/${task.project_id}/tasks/${task.id}`, token, {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: title.trim(),
+          deadline: deadline ? new Date(deadline).toISOString() : null,
+          subtasks: subtasks.map((subtask) => ({
+            id: subtask.id ?? null,
+            title: subtask.title.trim(),
+            deadline: subtask.deadline ? new Date(subtask.deadline).toISOString() : null,
+          })),
+        }),
+      });
+      onOpenChange(false);
+      await onUpdated();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Не удалось сохранить задачу.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open={open} onOpenChange={onOpenChange} size="sm">
+      <Modal.Header><Modal.Title>Изменить задачу</Modal.Title><Modal.Close /></Modal.Header>
+      <form id="route-task-edit" onSubmit={submit}>
+        <Modal.Body>
+          <div className="modal-form">
+            <label className="field-label">Название задачи<Input aria-label="Название задачи" autoFocus maxLength={200} minLength={2} required value={title} onValueChange={setTitle} /></label>
+            <label className="field-label"><span>Дата и время дедлайна <span className="optional-label">необязательно</span></span><Input aria-label="Дедлайн задачи" type="datetime-local" value={deadline} onValueChange={setDeadline} /></label>
+            <div className="subtask-editor">
+              <span className="field-label">Подзадачи</span>
+              {subtasks.map((subtask, index) => (
+                <div className="subtask-editor-item" key={subtask.id ?? `new-${index}`}>
+                  <div className="subtask-editor-row">
+                    <Input aria-label={`Название подзадачи ${index + 1}`} maxLength={200} minLength={1} placeholder={`Подзадача ${index + 1}`} required value={subtask.title} onValueChange={(value) => setSubtasks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, title: value } : item))} />
+                    <Button aria-label={`Удалить подзадачу ${index + 1}`} destructive icon={<Trash2 />} type="button" onClick={() => setSubtasks((current) => current.filter((_, itemIndex) => itemIndex !== index))} />
+                  </div>
+                  <label className="field-label subtask-deadline-field"><span>Дедлайн подзадачи {index + 1} <span className="optional-label">необязательно</span></span><Input aria-label={`Дедлайн подзадачи ${index + 1}`} type="datetime-local" value={subtask.deadline} onValueChange={(value) => setSubtasks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, deadline: value } : item))} /></label>
+                </div>
+              ))}
+              <Button className="subtask-add-button" icon={<Plus />} type="button" onClick={() => setSubtasks((current) => [...current, { title: "", deadline: "" }])}>Добавить подзадачу</Button>
+            </div>
+            {error && <p className="form-error" role="alert">{error}</p>}
+          </div>
+        </Modal.Body>
+      </form>
+      <Modal.Footer><Modal.Close>Отмена</Modal.Close><Button form="route-task-edit" type="submit" variant="filled" loading={saving}>Сохранить</Button></Modal.Footer>
+    </Modal>
+  );
+}
+
 export function TaskCreateDialog({
   projects,
   initialProjectId,
@@ -255,4 +349,12 @@ export function TaskCreateDialog({
       <Modal.Footer><Modal.Close>Отмена</Modal.Close><Button form="route-task-create" type="submit" variant="filled" loading={saving}>Создать задачу</Button></Modal.Footer>
     </Modal>
   );
+}
+
+function toLocalDateTimeInput(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
 }

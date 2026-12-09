@@ -99,6 +99,20 @@ def update_task(
         return None
 
     update_data = task_data.model_dump(exclude_unset=True)
+    subtasks_payload = update_data.pop("subtasks", None)
+
+    existing_subtasks = []
+    if subtasks_payload is not None:
+        existing_subtasks = db.query(Task).filter(
+            Task.parent_task_id == task.id,
+            Task.project_id == project_id,
+        ).all()
+        existing_by_id = {subtask.id: subtask for subtask in existing_subtasks}
+        incoming_ids = [item["id"] for item in subtasks_payload if item.get("id") is not None]
+        if len(incoming_ids) != len(set(incoming_ids)):
+            raise ValueError("A subtask can only appear once")
+        if any(subtask_id not in existing_by_id for subtask_id in incoming_ids):
+            raise ValueError("Subtask does not belong to this task")
 
     if "parent_task_id" in update_data:
         new_parent_id = update_data["parent_task_id"]
@@ -125,6 +139,39 @@ def update_task(
 
     for field, value in update_data.items():
         setattr(task, field, value)
+
+    if subtasks_payload is not None:
+        kept_ids = {item["id"] for item in subtasks_payload if item.get("id") is not None}
+        for existing_subtask in existing_subtasks:
+            if existing_subtask.id not in kept_ids:
+                db.delete(existing_subtask)
+
+        for position, item in enumerate(subtasks_payload):
+            if item.get("id") is None:
+                db.add(Task(
+                    project_id=project_id,
+                    parent_task_id=task.id,
+                    title=item["title"],
+                    priority="medium",
+                    status="todo",
+                    deadline=item.get("deadline"),
+                    position=position,
+                ))
+            else:
+                subtask = existing_by_id[item["id"]]
+                subtask.title = item["title"]
+                subtask.deadline = item.get("deadline")
+                subtask.position = position
+
+        db.flush()
+        remaining_subtasks = db.query(Task).filter(Task.parent_task_id == task.id).all()
+        if remaining_subtasks and all(
+            subtask.status.lower() in {"done", "completed", "complete"}
+            for subtask in remaining_subtasks
+        ):
+            task.status = "done"
+        elif remaining_subtasks and task.status.lower() in {"done", "completed", "complete"}:
+            task.status = "todo"
 
     if task.parent_task_id is not None and "status" in update_data:
         parent_task = db.query(Task).filter(

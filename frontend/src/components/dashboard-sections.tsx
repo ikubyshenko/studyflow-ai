@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { ArrowRight, BookOpen, Check, ChevronDown, Circle, Ellipsis, FolderKanban, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronDown, Circle, Ellipsis, FolderKanban, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, Checkbox, Dialog, Menu } from "glisse";
+import { TaskEditDialog } from "@/components/route-dialogs";
 import { formatDeadline, isFinished, priorityLabel, statusLabel } from "@/lib/format";
 import { apiRequest, TOKEN_KEY } from "@/lib/api";
 import type { Project, Task } from "@/lib/types";
@@ -118,6 +119,7 @@ export function TasksSection({
   subtitle,
   allowBulkDelete = false,
   onTasksDeleted,
+  onTaskUpdated,
 }: {
   title: string;
   filtered: boolean;
@@ -131,6 +133,7 @@ export function TasksSection({
   subtitle?: string;
   allowBulkDelete?: boolean;
   onTasksDeleted?: () => void | Promise<void>;
+  onTaskUpdated?: () => void | Promise<void>;
 }) {
   const [expandedTaskIds, setExpandedTaskIds] = useState<Set<number>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
@@ -138,6 +141,7 @@ export function TasksSection({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const allVisibleSelected = tasks.length > 0 && tasks.every((task) => selectedTaskIds.has(task.id));
   async function deleteSelected() {
     const token = window.localStorage.getItem(TOKEN_KEY);
@@ -212,6 +216,7 @@ export function TasksSection({
                   <span />{priorityLabel(task.priority)}
                 </span>
                 <span className="task-deadline">{formatDeadline(task.deadline) ?? statusLabel(task.status)}</span>
+                {!selectionMode && onTaskUpdated && <Menu aria-label={`Действия задачи «${task.title}»`} align="end" icon={<Ellipsis />} items={[{ label: "Изменить задачу", icon: <Pencil />, onSelect: () => setEditingTask(task) }]} />}
                 {selectionMode && <Checkbox aria-label={`Выбрать задачу: ${task.title}`} checked={selectedTaskIds.has(task.id)} onCheckedChange={(checked) => setSelectedTaskIds((current) => { const next = new Set(current); if (checked) next.add(task.id); else next.delete(task.id); return next; })} />}
               </div>
               {expandedTaskIds.has(task.id) && task.subtasks.length > 0 && (
@@ -236,6 +241,7 @@ export function TasksSection({
       {deleteError && <div className="data-error" role="alert">{deleteError}</div>}
       {selectionMode && <div className="bulk-action-bar"><span>Выбрано: <strong>{selectedTaskIds.size}</strong></span><Button aria-pressed={allVisibleSelected} className="bulk-select-all-button" onClick={() => setSelectedTaskIds(allVisibleSelected ? new Set() : new Set(tasks.map((task) => task.id)))}>{allVisibleSelected ? "Снять всё" : "Выбрать все"}</Button><Button destructive icon={<Trash2 />} disabled={!selectedTaskIds.size} onClick={() => setDeleteDialogOpen(true)}>Удалить</Button><Button className="bulk-cancel-button" onClick={() => { setSelectionMode(false); setSelectedTaskIds(new Set()); }}>Отмена</Button></div>}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} title={selectedTaskIds.size === 1 ? "Удалить выбранную задачу?" : `Удалить выбранные задачи (${selectedTaskIds.size})?`} description="Удалённые задачи нельзя будет восстановить." actions={<><Button onClick={() => setDeleteDialogOpen(false)}>Отмена</Button><Button destructive loading={deleting} onClick={() => { void deleteSelected(); }}>Удалить</Button></>} />
+      <TaskEditDialog task={editingTask} open={editingTask !== null} onOpenChange={(open) => { if (!open) setEditingTask(null); }} onUpdated={async () => { setEditingTask(null); await onTaskUpdated?.(); }} />
     </section>
   );
 }

@@ -247,6 +247,10 @@ export default function Home() {
             }}
             onTaskChecked={(task, checked) => { void handleTaskChecked(task, checked); }}
             onSubtaskChecked={(task, subtaskId, checked) => { void handleSubtaskChecked(task, subtaskId, checked); }}
+            onTaskUpdated={() => {
+              const token = window.localStorage.getItem(TOKEN_KEY);
+              if (token) return loadWorkspace(token);
+            }}
           />
 
           <footer className="dashboard-footer">Один шаг за раз — и ты уже продвигаешься.</footer>

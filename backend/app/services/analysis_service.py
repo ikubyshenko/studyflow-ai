@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.task import Task
 from app.models.document import Document
 from app.schemas.ai import ExtractedTask
+from app.schemas.ai import normalize_priority
 
 
 def create_tasks_from_analysis(
@@ -21,9 +22,6 @@ def create_tasks_from_analysis(
 
         for position, task_data in enumerate(tasks_data):
 
-            if task_data.priority not in {"low", "medium", "high"}:
-                raise ValueError("Invalid task priority")
-
             deadline = None
 
             if task_data.deadline:
@@ -38,7 +36,8 @@ def create_tasks_from_analysis(
                 source_document_id=document.id,
                 title=task_data.title,
                 description=task_data.description,
-                priority=task_data.priority,
+                priority=normalize_priority(task_data.priority),
+                research_phase=task_data.phase,
                 deadline=deadline,
                 position=position,
                 status="todo",
@@ -58,6 +57,7 @@ def create_tasks_from_analysis(
                     priority="medium",
                     status="todo",
                     position=subtask_position,
+                deadline=(datetime.combine(subtask_data.deadline, time.min, tzinfo=timezone.utc) if subtask_data.deadline else None),
                 )
 
                 db.add(subtask)

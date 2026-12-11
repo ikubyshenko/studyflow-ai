@@ -11,12 +11,13 @@ import { ProjectsSection, SummaryCards, TasksSection } from "@/components/dashbo
 import { ProjectDeleteDialog, ProjectEditDialog, TaskCreateDialog } from "@/components/route-dialogs";
 import { apiRequest, REFRESH_TOKEN_KEY, TOKEN_KEY } from "@/lib/api";
 import { isFinished, nearestTaskDeadline } from "@/lib/format";
-import type { Credentials, Project, Task, User } from "@/lib/types";
+import type { Credentials, Project, ResearchProject, Task, User } from "@/lib/types";
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [researchProjectIds, setResearchProjectIds] = useState<number[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
   const [booting, setBooting] = useState(true);
   const [loadingData, setLoadingData] = useState(false);
@@ -35,12 +36,16 @@ export default function Home() {
     setLoadingData(true);
     setDataError("");
     try {
-      const nextProjects = await apiRequest<Project[]>("/projects/", token);
+      const [currentResearchProjects, nextProjects] = await Promise.all([
+        apiRequest<ResearchProject[]>("/research/projects", token),
+        apiRequest<Project[]>("/projects/", token),
+      ]);
       const taskGroups = await Promise.all(
         nextProjects.map((project) => apiRequest<Task[]>(`/projects/${project.id}/tasks/`, token)),
       );
       setProjects(nextProjects);
       setTasks(taskGroups.flat());
+      setResearchProjectIds(currentResearchProjects.map((project) => project.project_id));
       setSelectedProjectId((current) =>
         current !== null && nextProjects.some((project) => project.id === current) ? current : null,
       );
@@ -143,14 +148,18 @@ export default function Home() {
   }
 
   const visibleProjects = useMemo(
-    () => selectedProjectId === null ? projects : projects.filter((project) => project.id === selectedProjectId),
-    [projects, selectedProjectId],
+    () => {
+      const ordinaryProjects = projects.filter((project) => !researchProjectIds.includes(project.id));
+      return selectedProjectId === null ? ordinaryProjects : ordinaryProjects.filter((project) => project.id === selectedProjectId);
+    },
+    [projects, selectedProjectId, researchProjectIds],
   );
   const visibleTasks = useMemo(
     () => tasks
+      .filter((task) => !researchProjectIds.includes(task.project_id))
       .filter((task) => selectedProjectId === null || task.project_id === selectedProjectId)
       .sort((a, b) => nearestTaskDeadline(a) - nearestTaskDeadline(b) || a.id - b.id),
-    [tasks, selectedProjectId],
+    [tasks, selectedProjectId, researchProjectIds],
   );
   const projectNames = useMemo(() => new Map(projects.map((project) => [project.id, project.title])), [projects]);
   const unfinishedCount = visibleTasks.filter((task) => !isFinished(task.status)).length;
@@ -165,7 +174,7 @@ export default function Home() {
   }
 
   return (
-    <AppShell active="overview" user={user} projects={projects} onSignOut={signOut}>
+    <AppShell active="overview" user={user} projects={projects.filter((project) => !researchProjectIds.includes(project.id))} onSignOut={signOut}>
         <div className="dashboard-content" data-glisse-backdrop="">
           <section className="welcome-row" id="overview">
             <div>
@@ -197,7 +206,7 @@ export default function Home() {
           )}
 
           <SummaryCards
-            projectCount={selectedProjectId === null ? projects.length : 1}
+            projectCount={selectedProjectId === null ? projects.length - researchProjectIds.length : 1}
             taskCount={visibleTasks.length}
             unfinishedCount={unfinishedCount}
             projectSelected={selectedProjectId !== null}
@@ -214,7 +223,7 @@ export default function Home() {
 
           <ProjectsSection
             projects={visibleProjects}
-            tasks={tasks}
+            tasks={tasks.filter((task) => !researchProjectIds.includes(task.project_id))}
             selectedProjectId={selectedProjectId}
             loading={loadingData}
             onSelectProject={setSelectedProjectId}
@@ -238,7 +247,7 @@ export default function Home() {
             title={selectedProjectId === null ? "Задачи" : projectNames.get(selectedProjectId) ?? "Задачи"}
             filtered={selectedProjectId !== null}
             tasks={visibleTasks}
-            projectCount={projects.length}
+            projectCount={projects.length - researchProjectIds.length}
             loading={loadingData}
             projectNames={projectNames}
             onAddTask={() => {

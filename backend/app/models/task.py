@@ -51,6 +51,8 @@ class Task(Base):
         nullable=False,
     )
 
+    research_phase: Mapped[str | None] = mapped_column(String(30), nullable=True)
+
     deadline: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,

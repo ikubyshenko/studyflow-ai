@@ -8,6 +8,7 @@ from app.api.projects import router as projects_router
 from app.api.tasks import router as tasks_router
 from app.api.documents import router as documents_router
 from app.api.ai import router as ai_router
+from app.api.research import router as research_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -50,6 +51,8 @@ app.include_router(
     ai_router,
     prefix="/api/v1"
 )
+
+app.include_router(research_router, prefix="/api/v1")
 
 @app.get("/")
 def root():

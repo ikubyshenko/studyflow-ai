@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ArrowRight, BookOpen, Check, ChevronDown, Circle, Ellipsis, FolderKanban, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Checkbox, Dialog, Menu } from "glisse";
+import { Button, Checkbox, Dialog, Menu, Modal } from "glisse";
 import { TaskEditDialog } from "@/components/route-dialogs";
 import { formatDeadline, isFinished, priorityLabel, statusLabel } from "@/lib/format";
 import { apiRequest, TOKEN_KEY } from "@/lib/api";
@@ -142,6 +142,7 @@ export function TasksSection({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [viewingTask, setViewingTask] = useState<Task | null>(null);
   const allVisibleSelected = tasks.length > 0 && tasks.every((task) => selectedTaskIds.has(task.id));
   async function deleteSelected() {
     const token = window.localStorage.getItem(TOKEN_KEY);
@@ -193,25 +194,20 @@ export function TasksSection({
                   className="task-checkbox"
                   onCheckedChange={(checked) => onTaskChecked(task, checked)}
                 />
-                {task.subtasks.length > 0 ? (
-                  <button className="task-expand-toggle" type="button" aria-expanded={expandedTaskIds.has(task.id)} onClick={() => setExpandedTaskIds((current) => {
-                    const next = new Set(current);
-                    if (next.has(task.id)) next.delete(task.id);
-                    else next.add(task.id);
-                    return next;
-                  })}>
-                    <span className="task-copy">
-                      <strong className={isFinished(task.status) ? "task-title-done" : ""}>{task.title}</strong>
-                      <span>{projectNames.get(task.project_id) ?? "Проект"} · {task.subtasks.length} подзадач</span>
-                    </span>
-                    <ChevronDown className={`task-expand-icon ${expandedTaskIds.has(task.id) ? "task-expand-icon-open" : ""}`} />
-                  </button>
-                ) : (
-                  <div className="task-copy">
+                <button className="task-details-button" onClick={() => setViewingTask(task)} type="button">
+                  <span className="task-copy">
                     <strong className={isFinished(task.status) ? "task-title-done" : ""}>{task.title}</strong>
-                    <span>{projectNames.get(task.project_id) ?? "Проект"}</span>
-                  </div>
-                )}
+                    <span>{projectNames.get(task.project_id) ?? "Проект"}{task.subtasks.length > 0 ? ` · ${task.subtasks.length} подзадач` : ""}</span>
+                  </span>
+                </button>
+                {task.subtasks.length > 0 && <button aria-label={`${expandedTaskIds.has(task.id) ? "Свернуть" : "Развернуть"} подзадачи задачи «${task.title}»`} className="task-expand-toggle" type="button" aria-expanded={expandedTaskIds.has(task.id)} onClick={() => setExpandedTaskIds((current) => {
+                  const next = new Set(current);
+                  if (next.has(task.id)) next.delete(task.id);
+                  else next.add(task.id);
+                  return next;
+                })}>
+                  <ChevronDown className={`task-expand-icon ${expandedTaskIds.has(task.id) ? "task-expand-icon-open" : ""}`} />
+                </button>}
                 <span className={`priority-tag priority-${task.priority.toLowerCase()}`} title={priorityLabel(task.priority)}>
                   <span />{priorityLabel(task.priority)}
                 </span>
@@ -219,6 +215,7 @@ export function TasksSection({
                 {!selectionMode && onTaskUpdated && <Menu aria-label={`Действия задачи «${task.title}»`} align="end" icon={<Ellipsis />} items={[{ label: "Изменить задачу", icon: <Pencil />, onSelect: () => setEditingTask(task) }]} />}
                 {selectionMode && <Checkbox aria-label={`Выбрать задачу: ${task.title}`} checked={selectedTaskIds.has(task.id)} onCheckedChange={(checked) => setSelectedTaskIds((current) => { const next = new Set(current); if (checked) next.add(task.id); else next.delete(task.id); return next; })} />}
               </div>
+              {task.description && <p className="task-description">{task.description}</p>}
               {expandedTaskIds.has(task.id) && task.subtasks.length > 0 && (
                 <div className="subtask-list" aria-label={`Подзадачи задачи «${task.title}»`}>
                   {task.subtasks.map((subtask) => (
@@ -242,6 +239,16 @@ export function TasksSection({
       {selectionMode && <div className="bulk-action-bar"><span>Выбрано: <strong>{selectedTaskIds.size}</strong></span><Button aria-pressed={allVisibleSelected} className="bulk-select-all-button" onClick={() => setSelectedTaskIds(allVisibleSelected ? new Set() : new Set(tasks.map((task) => task.id)))}>{allVisibleSelected ? "Снять всё" : "Выбрать все"}</Button><Button destructive icon={<Trash2 />} disabled={!selectedTaskIds.size} onClick={() => setDeleteDialogOpen(true)}>Удалить</Button><Button className="bulk-cancel-button" onClick={() => { setSelectionMode(false); setSelectedTaskIds(new Set()); }}>Отмена</Button></div>}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} title={selectedTaskIds.size === 1 ? "Удалить выбранную задачу?" : `Удалить выбранные задачи (${selectedTaskIds.size})?`} description="Удалённые задачи нельзя будет восстановить." actions={<><Button onClick={() => setDeleteDialogOpen(false)}>Отмена</Button><Button destructive loading={deleting} onClick={() => { void deleteSelected(); }}>Удалить</Button></>} />
       <TaskEditDialog task={editingTask} open={editingTask !== null} onOpenChange={(open) => { if (!open) setEditingTask(null); }} onUpdated={async () => { setEditingTask(null); await onTaskUpdated?.(); }} />
+      <Modal open={viewingTask !== null} onOpenChange={(open) => { if (!open) setViewingTask(null); }} size="md">
+        <Modal.Header><Modal.Title>{viewingTask?.title ?? "Задача"}</Modal.Title><Modal.Close /></Modal.Header>
+        <Modal.Body>
+          <div className="task-details-modal">
+            <span>{projectNames.get(viewingTask?.project_id ?? -1) ?? "Проект"}{viewingTask?.deadline ? ` · ${formatDeadline(viewingTask.deadline)}` : ""}</span>
+            <p>{viewingTask?.description || "Для этой задачи описание не добавлено."}</p>
+            {viewingTask && viewingTask.subtasks.length > 0 && <section><h3>Подзадачи</h3>{viewingTask.subtasks.map((subtask) => <div key={subtask.id}><strong>{subtask.title}</strong>{subtask.deadline && <time>{formatDeadline(subtask.deadline)}</time>}</div>)}</section>}
+          </div>
+        </Modal.Body>
+      </Modal>
     </section>
   );
 }

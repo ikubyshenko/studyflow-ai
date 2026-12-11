@@ -21,6 +21,10 @@ dist/
 .env.*
 !.env.example
 
+# Uploaded research and project documents are private user data.
+backend/app/uploads/*
+!backend/app/uploads/.gitkeep
+
 # OS
 .DS_Store
 Thumbs.db

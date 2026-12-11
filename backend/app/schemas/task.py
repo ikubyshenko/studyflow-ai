@@ -12,6 +12,7 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     description: str | None = None
     priority: str = "medium"
+    research_phase: str | None = None
     deadline: datetime | None = None
     parent_task_id: int | None = None
     subtasks: list[TaskSubtaskCreate] = Field(default_factory=list)
@@ -28,6 +29,7 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     status: str | None = None
     priority: str | None = None
+    research_phase: str | None = None
     deadline: datetime | None = None
     position: int | None = None
     parent_task_id: int | None = None
@@ -39,6 +41,7 @@ class TaskSubtaskResponse(BaseModel):
     description: str | None
     status: str
     priority: str
+    research_phase: str | None = None
     deadline: datetime | None
     position: int
     created_at: datetime
@@ -53,6 +56,7 @@ class TaskResponse(BaseModel):
     description: str | None
     status: str
     priority: str
+    research_phase: str | None = None
     deadline: datetime | None
     position: int
     created_at: datetime

@@ -1,6 +1,12 @@
 import type { Credentials } from "@/lib/types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+
+if (process.env.NODE_ENV === "production" && !configuredApiUrl) {
+  throw new Error("NEXT_PUBLIC_API_URL must be set for production builds.");
+}
+
+export const API_URL = (configuredApiUrl || "http://localhost:8000/api/v1").replace(/\/$/, "");
 export const TOKEN_KEY = "studyflow.access_token";
 export const REFRESH_TOKEN_KEY = "studyflow.refresh_token";
 

@@ -1,10 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Button } from "glisse";
 import { RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import type { AppSection } from "@/components/mobile-tab-bar";
+import type { ResearchView } from "@/components/app-shell";
 import { useWorkspace } from "@/lib/use-workspace";
 
 export function WorkspacePage({
@@ -12,11 +14,17 @@ export function WorkspacePage({
   title,
   description,
   children,
+  researchMode,
+  researchView,
+  onResearchViewChange,
 }: {
   active: AppSection;
   title: string;
   description: string;
   children: (workspace: ReturnType<typeof useWorkspace>) => ReactNode;
+  researchMode?: boolean;
+  researchView?: ResearchView;
+  onResearchViewChange?: (view: ResearchView) => void;
 }) {
   const workspace = useWorkspace();
   if (workspace.loading && !workspace.user) {
@@ -26,13 +34,13 @@ export function WorkspacePage({
     return (
       <main className="screen-state">
         <p>{workspace.error || "Для этого раздела нужно войти в аккаунт."}</p>
-        <a className="route-login-link" href="/">Перейти ко входу</a>
+        <Link className="route-login-link" href="/">Перейти ко входу</Link>
       </main>
     );
   }
 
   return (
-    <AppShell active={active} user={workspace.user} projects={workspace.projects} onSignOut={workspace.signOut}>
+    <AppShell active={active} user={workspace.user} projects={researchMode ? workspace.projects : workspace.projects.filter((project) => !workspace.researchProjectIds.includes(project.id))} onSignOut={workspace.signOut} researchMode={researchMode} researchView={researchView} onResearchViewChange={onResearchViewChange}>
       <div className="dashboard-content route-content" data-glisse-backdrop="">
         <header className="route-heading">
           <div>
